@@ -5,6 +5,7 @@ import com.ctre.phoenix6.StatusSignal
 import com.ctre.phoenix6.configs.Slot0Configs
 import com.ctre.phoenix6.configs.TalonFXConfiguration
 import com.ctre.phoenix6.controls.MotionMagicVelocityTorqueCurrentFOC
+import com.ctre.phoenix6.controls.MotionMagicVoltage
 import com.ctre.phoenix6.controls.VoltageOut
 import com.ctre.phoenix6.hardware.TalonFX
 import com.ctre.phoenix6.signals.InvertedValue
@@ -12,6 +13,7 @@ import com.ctre.phoenix6.signals.NeutralModeValue
 import com.team4099.lib.math.clamp
 import com.team4099.robot2026.config.constants.AimConstants
 import com.team4099.robot2026.config.constants.Constants
+import com.team4099.robot2026.subsystems.superstructure.shooter.aim.AimIOTalon
 import com.team4099.robot2026.util.CustomLogger
 import edu.wpi.first.units.measure.AngularAcceleration as WPILibAngularAcceleration
 import edu.wpi.first.units.measure.AngularVelocity as WPILibAngularVelocity
@@ -32,6 +34,7 @@ import org.team4099.lib.units.derived.Radian
 import org.team4099.lib.units.derived.StaticFeedforward
 import org.team4099.lib.units.derived.VelocityFeedforward
 import org.team4099.lib.units.derived.Volt
+import org.team4099.lib.units.derived.inRotations
 import org.team4099.lib.units.derived.inVolts
 import org.team4099.lib.units.derived.inVoltsPerRadian
 import org.team4099.lib.units.derived.inVoltsPerRadianPerSecond
@@ -43,8 +46,7 @@ import org.team4099.lib.units.perSecond
 
 object HoodIOTalon : HoodIO {
   private val Talon = TalonFX(Constants.Hood.MOTOR_ID)
-  private val motionMagicControl: MotionMagicVelocityTorqueCurrentFOC =
-      MotionMagicVelocityTorqueCurrentFOC(-1000.0)
+  private val motionMagicControl: MotionMagicVoltage = MotionMagicVoltage(-1000.0)
   private val voltReq = VoltageOut(0.0).withEnableFOC(true)
   private val configs: TalonFXConfiguration = TalonFXConfiguration()
   private val slot0Configs: Slot0Configs = configs.Slot0
@@ -58,6 +60,7 @@ object HoodIOTalon : HoodIO {
   private var VoltageSignal: StatusSignal<WPILibVoltage>
   private var AccelSignal: StatusSignal<WPILibAngularAcceleration>
   private var VelocitySignal: StatusSignal<WPILibAngularVelocity>
+
 
   init {
     Talon.clearStickyFaults()
@@ -95,7 +98,6 @@ object HoodIOTalon : HoodIO {
     updateSignals()
 
     inputs.hoodVelocity = Sensor.velocity
-    // ggs im so lost
     inputs.hoodAcceleration =
         (AccelSignal.valueAsDouble / AimConstants.GEAR_RATIO).rotations.perSecond.perSecond
     inputs.hoodTemperature = TempSignal.valueAsDouble.celsius
@@ -105,7 +107,7 @@ object HoodIOTalon : HoodIO {
     inputs.hoodVoltage = VoltageSignal.valueAsDouble.volts
   }
 
-  override fun configurePIDVoltage(
+  override fun configurePID(
       kP: ProportionalGain<Radian, Volt>,
       kI: IntegralGain<Radian, Volt>,
       kD: DerivativeGain<Radian, Volt>
@@ -116,7 +118,7 @@ object HoodIOTalon : HoodIO {
     Talon.configurator.apply(slot0Configs)
   }
 
-  override fun configureFFVoltage(
+  override fun configureFF(
       kS: StaticFeedforward<Volt>,
       kV: VelocityFeedforward<Radian, Volt>,
       kA: AccelerationFeedforward<Radian, Volt>
@@ -124,7 +126,6 @@ object HoodIOTalon : HoodIO {
     slot0Configs.kS = kS.inVolts
     slot0Configs.kV = kV.inVoltsPerRadianPerSecond
     slot0Configs.kA = kA.inVoltsPerRadianPerSecondPerSecond
-    // i switched ts myself lwk hella proud
     Talon.configurator.apply(slot0Configs)
   }
 
@@ -135,12 +136,12 @@ object HoodIOTalon : HoodIO {
   }
 
   override fun setPosition(position: Angle) {
-    val slotUsed = 99
-    CustomLogger.recordOutput("Hood/slotUsed", slotUsed)
-    // val CurrentPosition = HoodIO.HoodInputs.hoodPosition
-    // yo why cant i get access data thru here
-    // anyways logic is just calculate ff + pid and then go to position, i needa figure out how 2 do
-    // it tho
-
+    Talon.setControl(motionMagicControl.withPosition(Sensor.positionToRawUnits(position)))
+  }
+  override fun setBrakeMode(brake: Boolean) {
+    Talon.setNeutralMode(if (brake) NeutralModeValue.Brake else NeutralModeValue.Coast)
+  }
+  override fun zeroPivot(zeroPosition: Angle) {
+    Talon.setPosition(zeroPosition.inRotations)
   }
 }

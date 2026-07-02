@@ -11,6 +11,7 @@ import org.team4099.lib.units.base.celsius
 import org.team4099.lib.units.base.inAmperes
 import org.team4099.lib.units.base.inCelsius
 import org.team4099.lib.units.derived.AccelerationFeedforward
+import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.DerivativeGain
 import org.team4099.lib.units.derived.ElectricalPotential
 import org.team4099.lib.units.derived.IntegralGain
@@ -71,17 +72,19 @@ interface AimIO {
 
   fun updateInputs(inputs: AimInputs) {}
 
-  fun setVelocity(velocity: AngularVelocity) {}
+   fun setPosition(position: Angle) {}
 
+  fun zeroPivot(zeroPosition: Angle) {}
+  fun setBrakeMode(brake: Boolean) {}
   fun setVoltage(voltage: ElectricalPotential) {}
 
-  fun configurePIDVoltage(
+  fun configurePID(
       kP: ProportionalGain<Fraction<Radian, Second>, Volt>,
       kI: IntegralGain<Fraction<Radian, Second>, Volt>,
       kD: DerivativeGain<Fraction<Radian, Second>, Volt>
   ) {}
 
-  fun configureFFVoltage(
+  fun configureFF(
       kS: StaticFeedforward<Volt>,
       kV: VelocityFeedforward<Radian, Volt>,
       kA: AccelerationFeedforward<Radian, Volt>,

@@ -3,7 +3,9 @@ package com.team4099.robot2026.config.constants
 import org.team4099.lib.units.AngularAcceleration
 import org.team4099.lib.units.base.amps
 import org.team4099.lib.units.base.grams
+import org.team4099.lib.units.base.inches
 import org.team4099.lib.units.base.seconds
+import org.team4099.lib.units.derived.degrees
 import org.team4099.lib.units.derived.meterSquared
 import org.team4099.lib.units.derived.radians
 import org.team4099.lib.units.derived.rotations
@@ -22,6 +24,15 @@ object AimConstants {
   val MOMENT_OF_INERTIA = 0.0067.kilo.grams.meterSquared
 
   val MAX_ACCELERATION: AngularAcceleration = 1000.rotations.perSecond.perSecond
+
+
+
+  val PIVOT_INERTIA = 0.0.grams.meterSquared
+  val PIVOT_LENGTH = 0.0.inches
+  val PIVOT_MAX_ANGLE = 270.degrees
+  val PIVOT_MIN_ANGLE = -(270.degrees)
+  val SIM_VELOCITY = 400.degrees.perSecond
+  val SIM_ACCELERATION = 400.degrees.perSecond.perSecond
 
   object PID {
     val REAL_KP = 1.0.volts / 1.radians.perSecond

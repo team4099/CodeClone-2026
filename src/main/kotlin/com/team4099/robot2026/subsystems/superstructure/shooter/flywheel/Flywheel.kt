@@ -4,7 +4,7 @@ import com.ctre.phoenix6.SignalLogger
 import com.team4099.lib.logging.LoggedTunableValue
 import com.team4099.robot2026.config.constants.Constants
 import com.team4099.robot2026.config.constants.FieldConstants
-import com.team4099.robot2026.config.constants.ShooterConstants
+import com.team4099.robot2026.config.constants.FlywheelConstants
 import com.team4099.robot2026.subsystems.superstructure.Request
 import com.team4099.robot2026.util.ControlledByStateMachine
 import com.team4099.robot2026.util.CustomLogger
@@ -60,6 +60,10 @@ import org.team4099.lib.units.max
 import org.team4099.lib.units.min
 import org.team4099.lib.units.perSecond
 
+
+//sorry this whole file needs to get redone i think like half of this overlapps to stuff i have but idk if i need to implement them in my thing but idk yo
+
+
 class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
   val inputs = FlywheelIO.FlywheelInputs()
   var flywheelVoltageTarget: ElectricalPotential = 0.0.volts
@@ -72,7 +76,7 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
     get() =
         (currentRequest is Request.FlywheelRequest.TargetVelocity &&
             (inputs.flywheelLeaderVelocity - flywheelVelocityTarget).absoluteValue <
-                ShooterConstants.SHOOTER_TOLERANCE)
+                FlywheelConstants.SHOOTER_TOLERANCE)
 
   var currentState: FlywheelState = FlywheelState.UNINITIALIZED
   var currentRequest: Request.FlywheelRequest = Request.FlywheelRequest.Idle()
@@ -92,7 +96,7 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
   val flywheelTestVel =
       LoggedTunableValue(
           "Flywheel/testLaunchSpeedRotPerSec",
-          ShooterConstants.VELOCITIES.MINIMUM_LAUNCH_VELOCITY,
+          FlywheelConstants.VELOCITIES.MINIMUM_LAUNCH_VELOCITY,
           Pair({ it.inRotationsPerSecond }, { it.rotations.perSecond }))
 
   private val m_sysIdRoutine =
@@ -118,24 +122,18 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
   init {
     if (RobotBase.isReal()) {
       io.configurePIDCurrent(
-          ShooterConstants.PID.REAL_KP0,
-          ShooterConstants.PID.REAL_KI0,
-          ShooterConstants.PID.REAL_KD0,
-          ShooterConstants.PID.REAL_KP1,
-          ShooterConstants.PID.REAL_KI1,
-          ShooterConstants.PID.REAL_KD1)
+          FlywheelConstants.PID.REAL_KP,
+          FlywheelConstants.PID.REAL_KI,
+          FlywheelConstants.PID.REAL_KD)
       io.configureFFCurrent(
-          ShooterConstants.PID.REAL_KS0,
-          ShooterConstants.PID.REAL_KV0,
-          ShooterConstants.PID.REAL_KA0,
-          ShooterConstants.PID.REAL_KS1,
-          ShooterConstants.PID.REAL_KV1,
-          ShooterConstants.PID.REAL_KA1)
+          FlywheelConstants.PID.REAL_KS,
+          FlywheelConstants.PID.REAL_KV,
+          FlywheelConstants.PID.REAL_KA)
     } else {
       io.configurePIDVoltage(
-          ShooterConstants.PID.SIM_KP, ShooterConstants.PID.SIM_KI, ShooterConstants.PID.SIM_KD)
+          FlywheelConstants.PID.SIM_KP, FlywheelConstants.PID.SIM_KI, FlywheelConstants.PID.SIM_KD)
       io.configureFFVoltage(
-          ShooterConstants.PID.SIM_KS, ShooterConstants.PID.SIM_KV, ShooterConstants.PID.SIM_KA)
+          FlywheelConstants.PID.SIM_KS, FlywheelConstants.PID.SIM_KV, FlywheelConstants.PID.SIM_KA)
     }
   }
 
@@ -164,8 +162,8 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
         nextState = fromFlywheelRequestToState(currentRequest)
       }
       FlywheelState.IDLE -> {
-        flywheelVelocityTarget = ShooterConstants.VELOCITIES.IDLE_VELOCITY
-        io.setVelocity(ShooterConstants.VELOCITIES.IDLE_VELOCITY)
+        flywheelVelocityTarget = FlywheelConstants.VELOCITIES.IDLE_VELOCITY
+        io.setVelocity(FlywheelConstants.VELOCITIES.IDLE_VELOCITY)
         nextState = fromFlywheelRequestToState(currentRequest)
       }
     }
@@ -227,7 +225,7 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
         targetTranslation: Translation3d
     ): CalculatedLaunchData {
       val rotatedFlywheel =
-          ShooterConstants.SHOOTER_OFFSET.translation.rotateBy(drivetrainPose.rotation)
+        FlywheelConstants.SHOOTER_OFFSET.translation.rotateBy(drivetrainPose.rotation)
       val flywheelPosition = drivetrainPose.translation + rotatedFlywheel
 
       val targetHeight = targetTranslation.z
@@ -246,7 +244,7 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
 
       // Flywheel tangential velocity
       val flywheelCurrentTransform =
-          ShooterConstants.SHOOTER_OFFSET.translation.rotateBy(drivetrainPose.rotation)
+        FlywheelConstants.SHOOTER_OFFSET.translation.rotateBy(drivetrainPose.rotation)
       val flywheelSpeeds =
           Velocity2d(
                   (flywheelCurrentTransform.x * fieldSpeeds.omega.inRadiansPerSecond +
@@ -276,21 +274,21 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
       val parallelScalar = driveVector.dot(hubUnitVector).meters
 
       val a =
-          (targetHeight.inMeters - ShooterConstants.SHOOTER_HEIGHT.inMeters) *
-              ShooterConstants.SHOOTER_ANGLE.cos.pow(2) -
-              ShooterConstants.SHOOTER_ANGLE.sin *
-                  ShooterConstants.SHOOTER_ANGLE.cos *
+          (targetHeight.inMeters - FlywheelConstants.SHOOTER_HEIGHT.inMeters) *
+              FlywheelConstants.SHOOTER_ANGLE.cos.pow(2) -
+              FlywheelConstants.SHOOTER_ANGLE.sin *
+              FlywheelConstants.SHOOTER_ANGLE.cos *
                   flywheelTTargetMag.inMeters
       val b =
           2 *
-              (targetHeight.inMeters - ShooterConstants.SHOOTER_HEIGHT.inMeters) *
-              ShooterConstants.SHOOTER_ANGLE.cos *
+              (targetHeight.inMeters - FlywheelConstants.SHOOTER_HEIGHT.inMeters) *
+              FlywheelConstants.SHOOTER_ANGLE.cos *
               parallelScalar.inMeters -
-              ShooterConstants.SHOOTER_ANGLE.sin *
+              FlywheelConstants.SHOOTER_ANGLE.sin *
                   flywheelTTargetMag.inMeters *
                   parallelScalar.inMeters
       val c =
-          (targetHeight.inMeters - ShooterConstants.SHOOTER_HEIGHT.inMeters) *
+          (targetHeight.inMeters - FlywheelConstants.SHOOTER_HEIGHT.inMeters) *
               parallelScalar.inMeters.pow(2) +
               Constants.Universal.gravity.inMetersPerSecondPerSecond *
                   flywheelTTargetMag.inMeters.pow(2) / 2.0

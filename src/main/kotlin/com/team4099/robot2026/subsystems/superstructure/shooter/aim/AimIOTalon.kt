@@ -6,6 +6,7 @@ import com.ctre.phoenix6.StatusSignal
 import com.ctre.phoenix6.configs.Slot0Configs
 import com.ctre.phoenix6.configs.TalonFXConfiguration
 import com.ctre.phoenix6.controls.MotionMagicVelocityTorqueCurrentFOC
+import com.ctre.phoenix6.controls.MotionMagicVoltage
 import com.ctre.phoenix6.controls.VoltageOut
 import com.ctre.phoenix6.hardware.TalonFX
 import com.ctre.phoenix6.signals.InvertedValue
@@ -13,6 +14,7 @@ import com.ctre.phoenix6.signals.NeutralModeValue
 import com.team4099.lib.math.clamp
 import com.team4099.robot2026.config.constants.AimConstants
 import com.team4099.robot2026.config.constants.Constants
+import com.team4099.robot2026.subsystems.superstructure.shooter.hood.HoodIOTalon
 import com.team4099.robot2026.util.CustomLogger
 import edu.wpi.first.units.measure.AngularAcceleration as WPILibAngularAcceleration
 import edu.wpi.first.units.measure.AngularVelocity as WPILibAngularVelocity
@@ -27,6 +29,7 @@ import org.team4099.lib.units.base.celsius
 import org.team4099.lib.units.base.inAmperes
 import org.team4099.lib.units.ctreAngularMechanismSensor
 import org.team4099.lib.units.derived.AccelerationFeedforward
+import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.DerivativeGain
 import org.team4099.lib.units.derived.ElectricalPotential
 import org.team4099.lib.units.derived.IntegralGain
@@ -35,6 +38,7 @@ import org.team4099.lib.units.derived.Radian
 import org.team4099.lib.units.derived.StaticFeedforward
 import org.team4099.lib.units.derived.VelocityFeedforward
 import org.team4099.lib.units.derived.Volt
+import org.team4099.lib.units.derived.inRotations
 import org.team4099.lib.units.derived.inVolts
 import org.team4099.lib.units.derived.inVoltsPerRadianPerSecond
 import org.team4099.lib.units.derived.inVoltsPerRadianPerSecondPerSecond
@@ -47,8 +51,7 @@ import org.team4099.lib.units.perSecond
 
 object AimIOTalon : AimIO {
   private val Talon = TalonFX(Constants.Aim.MOTOR_ID)
-  private val motionMagicControl: MotionMagicVelocityTorqueCurrentFOC =
-      MotionMagicVelocityTorqueCurrentFOC(-1000.0)
+  private val motionMagicControl: MotionMagicVoltage = MotionMagicVoltage(-1000.0)
   private val voltReq = VoltageOut(0.0).withEnableFOC(true)
   private val configs: TalonFXConfiguration = TalonFXConfiguration()
   private val slot0Configs: Slot0Configs = configs.Slot0
@@ -109,7 +112,7 @@ object AimIOTalon : AimIO {
     inputs.aimVoltage = VoltageSignal.valueAsDouble.volts
   }
 
-  override fun configurePIDVoltage(
+  override fun configurePID(
       kP: ProportionalGain<Fraction<Radian, Second>, Volt>,
       kI: IntegralGain<Fraction<Radian, Second>, Volt>,
       kD: DerivativeGain<Fraction<Radian, Second>, Volt>
@@ -121,7 +124,7 @@ object AimIOTalon : AimIO {
     Talon.configurator.apply(slot0Configs)
   }
 
-  override fun configureFFVoltage(
+  override fun configureFF(
       kS: StaticFeedforward<Volt>,
       kV: VelocityFeedforward<Radian, Volt>,
       kA: AccelerationFeedforward<Radian, Volt>
@@ -138,17 +141,14 @@ object AimIOTalon : AimIO {
     Talon.setVoltage(clampedVoltage.inVolts)
   }
 
-  override fun setVelocity(velocity: AngularVelocity) {
-    val slotUsed = 99
+  override fun setPosition(position: Angle) {
+    AimIOTalon.Talon.setControl(AimIOTalon.motionMagicControl.withPosition(AimIOTalon.Sensor.positionToRawUnits(position)))
+  }
 
-    CustomLogger.recordOutput("Aim/SlotUsed", slotUsed)
-
-    Talon.setControl(
-        motionMagicControl
-            .withSlot(slotUsed)
-            .withVelocity(Sensor.velocityToRawUnits(velocity))
-            .withAcceleration(Sensor.accelerationToRawUnits(AimConstants.MAX_ACCELERATION)),
-    )
-    // holy hell
+  override fun setBrakeMode(brake: Boolean) {
+    Talon.setNeutralMode(if (brake) NeutralModeValue.Brake else NeutralModeValue.Coast)
+  }
+  override fun zeroPivot(zeroPosition: Angle) {
+    Talon.setPosition(zeroPosition.inRotations)
   }
 }
