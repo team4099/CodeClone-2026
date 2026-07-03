@@ -121,29 +121,18 @@ interface FlywheelIO {
 
   fun setVoltage(voltage: ElectricalPotential) {}
 
-  fun configurePIDVoltage(
+  fun configurePID(
       kP: ProportionalGain<Fraction<Radian, Second>, Volt>,
       kI: IntegralGain<Fraction<Radian, Second>, Volt>,
       kD: DerivativeGain<Fraction<Radian, Second>, Volt>
   ) {}
 
-  fun configureFFVoltage(
+  fun configureFF(
       kS: StaticFeedforward<Volt>,
       kV: VelocityFeedforward<Radian, Volt>,
       kA: AccelerationFeedforward<Radian, Volt>,
   ) {}
 
-  fun configurePIDCurrent(
-      kP0: ProportionalGain<Fraction<Radian, Second>, Ampere>,
-      kI0: IntegralGain<Fraction<Radian, Second>, Ampere>,
-      kD0: DerivativeGain<Fraction<Radian, Second>, Ampere>
-  ) {}
-
-  fun configureFFCurrent(
-      kS0: StaticFeedforward<Ampere>,
-      kV0: VelocityFeedforward<Radian, Ampere>,
-      kA0: AccelerationFeedforward<Radian, Ampere>
-  ) {}
 
   fun setVelocity(velocity: AngularVelocity) {}
 }

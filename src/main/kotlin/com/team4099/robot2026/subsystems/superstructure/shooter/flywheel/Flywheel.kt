@@ -76,14 +76,14 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
     get() =
         (currentRequest is Request.FlywheelRequest.TargetVelocity &&
             (inputs.flywheelLeaderVelocity - flywheelVelocityTarget).absoluteValue <
-                FlywheelConstants.SHOOTER_TOLERANCE)
+                FlywheelConstants.FLYWHEEL_TOLERANCE)
 
   var currentState: FlywheelState = FlywheelState.UNINITIALIZED
   var currentRequest: Request.FlywheelRequest = Request.FlywheelRequest.Idle()
     set(value) {
       when (value) {
         is Request.FlywheelRequest.OpenLoop -> {
-          flywheelVoltageTarget = value.flywheelVoltage
+          flywheelVoltageTarget = value.shooterVoltage
         }
         is Request.FlywheelRequest.TargetVelocity -> {
           flywheelVelocityTarget = value.targetVelocity
@@ -96,7 +96,7 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
   val flywheelTestVel =
       LoggedTunableValue(
           "Flywheel/testLaunchSpeedRotPerSec",
-          FlywheelConstants.VELOCITIES.MINIMUM_LAUNCH_VELOCITY,
+          FlywheelConstants.VELOCITIES.MIN_LAUNCH_VELOCITY,
           Pair({ it.inRotationsPerSecond }, { it.rotations.perSecond }))
 
   private val m_sysIdRoutine =
@@ -121,18 +121,19 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
 
   init {
     if (RobotBase.isReal()) {
-      io.configurePIDCurrent(
+      io.configurePID(
           FlywheelConstants.PID.REAL_KP,
           FlywheelConstants.PID.REAL_KI,
-          FlywheelConstants.PID.REAL_KD)
-      io.configureFFCurrent(
+          FlywheelConstants.PID.REAL_KD
+      )
+      io.configureFF(
           FlywheelConstants.PID.REAL_KS,
           FlywheelConstants.PID.REAL_KV,
           FlywheelConstants.PID.REAL_KA)
     } else {
-      io.configurePIDVoltage(
+      io.configurePID(
           FlywheelConstants.PID.SIM_KP, FlywheelConstants.PID.SIM_KI, FlywheelConstants.PID.SIM_KD)
-      io.configureFFVoltage(
+      io.configureFF(
           FlywheelConstants.PID.SIM_KS, FlywheelConstants.PID.SIM_KV, FlywheelConstants.PID.SIM_KA)
     }
   }
@@ -300,12 +301,12 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
                   (-b - sqrt(b.pow(2) - 4.0 * a * c)) / (2 * a))
               .meters
               .perSecond + launchSpeedFF
-      val launchSpeedField = launchSpeed * ShooterConstants.SHOOTER_ANGLE.cos
-      val launchSpeedZ = launchSpeed * ShooterConstants.SHOOTER_ANGLE.sin
+      val launchSpeedField = launchSpeed * FlywheelConstants.SHOOTER_ANGLE.cos
+      val launchSpeedZ = launchSpeed * FlywheelConstants.SHOOTER_ANGLE.sin
 
       val timeOfFlight =
           (flywheelTTargetMag.inMeters /
-                  (launchSpeed.inMetersPerSecond * ShooterConstants.SHOOTER_ANGLE.cos +
+                  (launchSpeed.inMetersPerSecond * FlywheelConstants.SHOOTER_ANGLE.cos +
                       parallelScalar.inMeters))
               .seconds
 
@@ -320,7 +321,7 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
       var theta = drivetrainPose.rotation
       for (i in 1..10) {
         val iterativeFlywheelPosition =
-            drivetrainPose.translation + ShooterConstants.SHOOTER_OFFSET.translation.rotateBy(theta)
+            drivetrainPose.translation + FlywheelConstants.SHOOTER_OFFSET.translation.rotateBy(theta)
         var thetaNew =
             atan2(
                     (targetVirt.y - iterativeFlywheelPosition.y).inMeters,
@@ -391,10 +392,10 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
         return distanceToFlywheelMap.get(distanceToTarget)
       }
       return max(
-          ShooterConstants.VELOCITIES.MINIMUM_LAUNCH_VELOCITY,
+          FlywheelConstants.VELOCITIES.MIN_LAUNCH_VELOCITY,
           min(
               (7.844 * distanceToTarget.inMeters + 18.04674).rotations.perSecond,
-              ShooterConstants.VELOCITIES.MAXIMUM_LAUNCH_VELOCITY))
+              FlywheelConstants.VELOCITIES.MAX_LAUNCH_VELOCITY))
     }
 
     fun passingDistanceToFlywheelRPM(distanceToTarget: Length): AngularVelocity {
@@ -402,10 +403,10 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
         return passingFlywheelMap.get(distanceToTarget)
       }
       return max(
-          ShooterConstants.VELOCITIES.MINIMUM_LAUNCH_VELOCITY,
+          FlywheelConstants.VELOCITIES.MIN_LAUNCH_VELOCITY,
           min(
               (9.25752 * distanceToTarget.inMeters + 9.25).rotations.perSecond,
-              ShooterConstants.VELOCITIES.MAXIMUM_LAUNCH_VELOCITY))
+              FlywheelConstants.VELOCITIES.MAX_LAUNCH_VELOCITY))
     }
   }
 }
