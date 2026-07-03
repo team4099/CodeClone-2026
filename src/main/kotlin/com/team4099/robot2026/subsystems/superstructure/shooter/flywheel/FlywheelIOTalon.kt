@@ -15,13 +15,11 @@ import com.ctre.phoenix6.signals.NeutralModeValue
 import com.team4099.lib.math.clamp
 import com.team4099.robot2026.config.constants.Constants
 import com.team4099.robot2026.config.constants.FlywheelConstants
-import com.team4099.robot2026.util.CustomLogger
 import edu.wpi.first.units.measure.AngularAcceleration as WPILibAngularAcceleration
 import edu.wpi.first.units.measure.AngularVelocity as WPILibAngularVelocity
 import edu.wpi.first.units.measure.Current as WPILibCurrent
 import edu.wpi.first.units.measure.Temperature as WPILibTemperature
 import edu.wpi.first.units.measure.Voltage as WPILibVoltage
-import org.team4099.lib.units.AngularVelocity
 import org.team4099.lib.units.Fraction
 import org.team4099.lib.units.base.Ampere
 import org.team4099.lib.units.base.Second
@@ -45,6 +43,11 @@ import org.team4099.lib.units.derived.inVolts
 import org.team4099.lib.units.derived.rotations
 import org.team4099.lib.units.derived.volts
 import org.team4099.lib.units.perSecond
+import com.team4099.robot2026.subsystems.superstructure.shooter.flywheel.FlywheelIO
+import org.team4099.lib.units.derived.Volt
+import org.team4099.lib.units.derived.inVoltsPerRadianPerSecondPerSecond
+import org.team4099.lib.units.derived.inVoltsPerRadians
+import org.team4099.lib.units.derived.inVoltsPerRadiansPerSecond
 
 object FlywheelIOTalon : FlywheelIO {
   private val leaderTalon: TalonFX = TalonFX(Constants.Flywheel.LEADER_MOTOR_ID)
@@ -159,26 +162,26 @@ object FlywheelIOTalon : FlywheelIO {
     inputs.flywheelFollowerVoltage = followerVoltageSignal.valueAsDouble.volts
   }
 
-  override fun configurePIDCurrent(
-      kP0: ProportionalGain<Fraction<Radian, Second>, Ampere>,
-      kI0: IntegralGain<Fraction<Radian, Second>, Ampere>,
-      kD0: DerivativeGain<Fraction<Radian, Second>, Ampere>,
+  override fun configurePID(
+      kP0: ProportionalGain<Fraction<Radian, Second>, Volt>,
+      kI0: IntegralGain<Fraction<Radian, Second>, Volt>,
+      kD0: DerivativeGain<Fraction<Radian, Second>, Volt>,
   ) {
-    slot0Configs.kP = kP0.inAmpsPerRadianPerSecond
-    slot0Configs.kI = kI0.inAmpsPerRadians
-    slot0Configs.kD = kD0.inAmpsPerRadiansPerSecondPerSecond
+    slot0Configs.kP = kP0.inVoltsPerRadiansPerSecond
+    slot0Configs.kI = kI0.inVoltsPerRadians
+    slot0Configs.kD = kD0.inVoltsPerRadianPerSecondPerSecond
     leaderTalon.configurator.apply(slot0Configs)
     followerTalon.configurator.apply(slot0Configs)
   }
 
-  override fun configureFFCurrent(
-      kS0: StaticFeedforward<Ampere>,
-      kV0: VelocityFeedforward<Radian, Ampere>,
-      kA0: AccelerationFeedforward<Radian, Ampere>,
+  override fun configureFF(
+      kS0: StaticFeedforward<Volt>,
+      kV0: VelocityFeedforward<Radian, Volt>,
+      kA0: AccelerationFeedforward<Radian, Volt>,
   ) {
-    slot0Configs.kS = kS0.inAmperes
-    slot0Configs.kV = kV0.inAmpsPerRadiansPerSecond
-    slot0Configs.kA = kA0.inAmpsPerRadiansPerSecondPerSecond
+    slot0Configs.kS = kS0.inVolts
+    slot0Configs.kV = kV0.inVoltsPerRadiansPerSecond
+    slot0Configs.kA = kA0.inVoltsPerRadianPerSecondPerSecond
     leaderTalon.configurator.apply(slot0Configs)
     followerTalon.configurator.apply(slot0Configs)
   }
@@ -190,19 +193,5 @@ object FlywheelIOTalon : FlywheelIO {
             lowerBound = -FlywheelConstants.VOLTAGE_COMPENSATION,
             upperBound = FlywheelConstants.VOLTAGE_COMPENSATION)
     leaderTalon.setVoltage(clampedVoltage.inVolts)
-  }
-
-  override fun setVelocity(velocity: AngularVelocity) {
-    val slotUsed = 0
-    //        if (leaderSensor.velocity < velocity - FlywheelConstants.SHOOTER_TOLERANCE) 1 else 0
-    CustomLogger.recordOutput("Flywheel/slotUsed", slotUsed)
-
-    leaderTalon.setControl(
-        motionMagicControl
-            .withSlot(slotUsed)
-            .withVelocity(leaderSensor.velocityToRawUnits(velocity))
-            .withAcceleration(
-                leaderSensor.accelerationToRawUnits(FlywheelConstants.MAX_ACCELERATION)),
-    )
   }
 }

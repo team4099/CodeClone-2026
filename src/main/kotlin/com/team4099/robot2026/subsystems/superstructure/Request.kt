@@ -2,9 +2,11 @@ package com.team4099.robot2026.subsystems.superstructure
 
 import com.team4099.robot2026.config.constants.AimConstants
 import com.team4099.robot2026.config.constants.HoodConstants
-import edu.wpi.first.units.measure.AngularVelocity
+import org.team4099.lib.units.AngularVelocity
 import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.ElectricalPotential
+import org.team4099.lib.units.derived.degrees
+import org.team4099.lib.units.perSecond
 
 sealed interface Request {
   sealed interface SuperstructureRequest : Request {}
@@ -26,7 +28,7 @@ sealed interface Request {
   sealed interface FlywheelRequest : Request {
     class OpenLoop(val shooterVoltage: ElectricalPotential) : FlywheelRequest
 
-    class TargetVelocity(val targetVelocity: AngularVelocity) : FlywheelRequest
+    class TargetVelocity(val targetVelocity: AngularVelocity = 0.0.degrees.perSecond) : FlywheelRequest
 
     class Idle : FlywheelRequest
   }

@@ -73,18 +73,7 @@ object FlywheelIOSim : FlywheelIO {
     flywheelSim.setInputVoltage(clampedVoltage.inVolts)
   }
 
-  override fun setVelocity(velocity: AngularVelocity) {
-    var pidOutput =
-        flywheelPIDController.calculate(
-            flywheelSim.angularVelocityRadPerSec.radians.perSecond, velocity)
-    if (pidOutput.inVolts.isNaN()) pidOutput = 0.volts
-    val ffOutput =
-        flywheelFFController.calculateWithVelocities(
-            flywheelSim.angularVelocityRadPerSec.radians.perSecond, velocity)
-    setVoltage(pidOutput + ffOutput)
-  }
-
-  override fun configurePIDVoltage(
+  override fun configurePID(
       kP: ProportionalGain<Fraction<Radian, Second>, Volt>,
       kI: IntegralGain<Fraction<Radian, Second>, Volt>,
       kD: DerivativeGain<Fraction<Radian, Second>, Volt>
@@ -92,7 +81,7 @@ object FlywheelIOSim : FlywheelIO {
     flywheelPIDController.setPID(kP, kI, kD)
   }
 
-  override fun configureFFVoltage(
+  override fun configureFF(
       kS: StaticFeedforward<Volt>,
       kV: VelocityFeedforward<Radian, Volt>,
       kA: AccelerationFeedforward<Radian, Volt>
