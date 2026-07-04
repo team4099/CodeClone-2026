@@ -27,6 +27,7 @@ import org.team4099.lib.units.derived.rotations
 import org.team4099.lib.units.derived.volts
 import org.team4099.lib.units.inRotationsPerMinute
 import org.team4099.lib.units.inRotationsPerMinutePerMinute
+import org.team4099.lib.units.inRotationsPerSecondPerSecond
 import org.team4099.lib.units.perMinute
 
 interface AimIO {
@@ -47,11 +48,11 @@ interface AimIO {
       table.get("AimStatorCurrent", aimStatorCurrent.inAmperes).let { aimStatorCurrent = it.amps }
       table.get("AimSupplyCurrent", aimSupplyCurrent.inAmperes).let { aimSupplyCurrent = it.amps }
       table.get("AimTorqueCurrent", aimTorqueCurrent.inAmperes).let { aimTorqueCurrent = it.amps }
-      table.get("AimTemperature", aimTemperature.inCelsius).let { aimTemperature = it.celsius }
+      table.get("AimTemperatureCelsius", aimTemperature.inCelsius).let { aimTemperature = it.celsius }
       table.get("AimVelocity", aimVelocity.inRotationsPerMinute).let {
         aimVelocity = it.rotations.perMinute
       }
-      table.get("AimAcceleration", aimAcceleration.inRotationsPerMinutePerMinute).let {
+      table.get("AimAcceleration", aimAcceleration.inRotationsPerSecondPerSecond).let {
         aimAcceleration = it.rotations.perMinute.perMinute
       }
       table.get("AimAngle", aimAngle.inRadians).let { aimAngle = it.radians }
@@ -64,8 +65,8 @@ interface AimIO {
       table.put("AimSupplyCurrent", aimSupplyCurrent.inAmperes)
       table.put("AimTorqueCurrent", aimTorqueCurrent.inAmperes)
       table.put("AimTemperature", aimTemperature.inCelsius)
-      table.put("AimVelocity", aimVelocity.inRotationsPerMinute)
-      table.put("AimAcceleration", aimAcceleration.inRotationsPerMinutePerMinute)
+      table.put("AimVelocityRPM", aimVelocity.inRotationsPerMinute)
+      table.put("AimAccelerationRPM", aimAcceleration.inRotationsPerMinutePerMinute)
       table.put("AimAngle", aimAngle.inRadians)
     }
   }

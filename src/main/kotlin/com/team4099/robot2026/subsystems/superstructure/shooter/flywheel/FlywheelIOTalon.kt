@@ -52,12 +52,10 @@ import org.team4099.lib.units.derived.inVoltsPerRadiansPerSecond
 object FlywheelIOTalon : FlywheelIO {
   private val leaderTalon: TalonFX = TalonFX(Constants.Flywheel.LEADER_MOTOR_ID)
   private val followerTalon: TalonFX = TalonFX(Constants.Flywheel.FOLLOWER_MOTOR_ID)
-  private val motionMagicControl: MotionMagicVelocityTorqueCurrentFOC =
+  private val motionMagicVelocityVoltage: MotionMagicVelocityTorqueCurrentFOC =
       MotionMagicVelocityTorqueCurrentFOC(-1337.0)
-  private val voltReq = VoltageOut(0.0).withEnableFOC(true)
   private val configs: TalonFXConfiguration = TalonFXConfiguration()
   private val slot0Configs: Slot0Configs = configs.Slot0
-  private val slot1Configs: Slot1Configs = configs.Slot1
   private val leaderSensor =
       ctreAngularMechanismSensor(
           leaderTalon, FlywheelConstants.GEAR_RATIO, FlywheelConstants.VOLTAGE_COMPENSATION)
@@ -138,7 +136,7 @@ object FlywheelIOTalon : FlywheelIO {
     updateSignals()
     inputs.flywheelLeaderVelocity = leaderSensor.velocity
     inputs.flywheelLeaderAcceleration =
-        (followerAccelSignal.valueAsDouble / FlywheelConstants.GEAR_RATIO)
+        (followerAccelSignal.valueAsDouble * FlywheelConstants.GEAR_RATIO)
             .rotations
             .perSecond
             .perSecond

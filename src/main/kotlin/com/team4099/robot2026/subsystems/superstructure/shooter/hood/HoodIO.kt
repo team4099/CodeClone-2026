@@ -59,9 +59,9 @@ interface HoodIO {
       table.put("HoodVoltage", hoodVoltage.inVolts)
       table.put("HoodStatorCurrent", hoodStatorCurrent.inAmperes)
       table.put("HoodSupplyCurrent", hoodSupplyCurrent.inAmperes)
-      table.put("HoodTemperature", hoodTemperature.inCelsius)
-      table.put("HoodVelocity", hoodVelocity.inRotationsPerMinute)
-      table.put("HoodAcceleration", hoodAcceleration.inRotationsPerMinutePerMinute)
+      table.put("HoodTemperatureCelsius", hoodTemperature.inCelsius)
+      table.put("HoodVelocityRPM", hoodVelocity.inRotationsPerMinute)
+      table.put("HoodAccelerationRPM", hoodAcceleration.inRotationsPerMinutePerMinute)
       table.put("HoodPosition", hoodPosition.inRadians)
     }
   }

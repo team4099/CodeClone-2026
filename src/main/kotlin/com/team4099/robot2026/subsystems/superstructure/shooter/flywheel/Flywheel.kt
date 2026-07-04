@@ -59,35 +59,6 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
             }
             field = value
         }
-
-    val flywheelTestVel =
-        LoggedTunableValue(
-            "Flywheel/testLaunchSpeedRotPerSec",
-            FlywheelConstants.VELOCITIES.MIN_LAUNCH_VELOCITY,
-            Pair({ it.inRotationsPerSecond }, { it.rotations.perSecond })
-        )
-
-    private val m_sysIdRoutine =
-        SysIdRoutine(
-            SysIdRoutine.Config(
-                null, // Use default ramp rate (1 V/s)
-                Volts.of(4.0), // Reduce dynamic step voltage to 4 to prevent brownout
-                null, // Use default timeout (10 s)
-                // Log state with Phoenix SignalLogger class
-                Consumer { state: SysIdRoutineLog.State? ->
-                    run {
-                        SignalLogger.writeString("state", state.toString())
-                        CustomLogger.recordOutput("Flywheel/sysIdState", state.toString())
-                    }
-                }),
-            Mechanism(
-                { volts: WPILibVoltage ->
-                    currentRequest = Request.FlywheelRequest.OpenLoop(volts.`in`(Volts).volts)
-                },
-                null,
-                object : SubsystemBase("Flywheel") {})
-        )
-
     init {
         if (RobotBase.isReal()) {
             io.configurePID(
@@ -147,14 +118,6 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
         currentState = nextState
     }
 
-    fun sysIdQuasistatic(direction: SysIdRoutine.Direction): Command {
-        return m_sysIdRoutine.quasistatic(direction)
-    }
-
-    fun sysIdDynamic(direction: SysIdRoutine.Direction): Command {
-        return m_sysIdRoutine.dynamic(direction)
-    }
-
     companion object {
         enum class FlywheelState {
             UNINITIALIZED,
@@ -170,12 +133,5 @@ class Flywheel(private val io: FlywheelIO) : ControlledByStateMachine() {
                 is Request.FlywheelRequest.Idle -> FlywheelState.IDLE
             }
         }
-
-        data class CalculatedLaunchData(
-            val distanceToTarget: Length,
-            val launchVelocity: LinearVelocity,
-            val timeOfFlight: Time,
-            val wantedRotation: Angle
-        )
     }
 }

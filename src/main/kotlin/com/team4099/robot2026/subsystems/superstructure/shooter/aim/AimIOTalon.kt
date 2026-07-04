@@ -1,6 +1,5 @@
 package com.team4099.robot2026.subsystems.superstructure.shooter.aim
 
-// heh
 import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.StatusSignal
 import com.ctre.phoenix6.configs.Slot0Configs
@@ -73,7 +72,7 @@ object AimIOTalon : AimIO {
     configs.CurrentLimits.StatorCurrentLimit = AimConstants.STATOR_CURRENT_LIMIT.inAmperes
     configs.CurrentLimits.SupplyCurrentLimitEnable = true
     configs.CurrentLimits.StatorCurrentLimitEnable = true
-    configs.MotorOutput.NeutralMode = NeutralModeValue.Coast
+    configs.MotorOutput.NeutralMode = NeutralModeValue.Brake
     configs.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive
 
     Talon.configurator.apply(configs)

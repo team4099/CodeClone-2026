@@ -49,7 +49,7 @@ interface FlywheelIO {
       table.put("FlywheelLeaderSupplyCurrent", flywheelLeaderSupplyCurrent.inAmperes)
       table.put("FlywheelLeaderStatorCurrent", flywheelLeaderStatorCurrent.inAmperes)
       table.put("FlywheelLeaderTorqueCurrent", flywheelLeaderTorqueCurrent.inAmperes)
-      table.put("FlywheelLeaderTemperature", flywheelLeaderTemperature.inCelsius)
+      table.put("FlywheelLeaderTemperatureCelsius", flywheelLeaderTemperature.inCelsius)
       table.put("FlywheelLeaderVelocityRPM", flywheelLeaderVelocity.inRotationsPerMinute)
       table.put(
           "FlywheelLeaderAccelerationRPMPM",
@@ -58,7 +58,7 @@ interface FlywheelIO {
       table.put("FlywheelFollowerSupplyCurrent", flywheelFollowerSupplyCurrent.inAmperes)
       table.put("FlywheelFollowerStatorCurrent", flywheelFollowerStatorCurrent.inAmperes)
       table.put("FlywheelFollowerTorqueCurrent", flywheelFollowerTorqueCurrent.inAmperes)
-      table.put("FlywheelFollowerTemperature", flywheelFollowerTemperature.inCelsius)
+      table.put("FlywheelFollowerTemperatureCelsius", flywheelFollowerTemperature.inCelsius)
       table.put("FlywheelFollowerVelocityRPM", flywheelFollowerVelocity.inRotationsPerMinute)
       table.put(
           "FlywheelFollowerAccelerationRPMPM",

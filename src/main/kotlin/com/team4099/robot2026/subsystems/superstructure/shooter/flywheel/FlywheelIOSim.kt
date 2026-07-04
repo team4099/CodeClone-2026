@@ -1,14 +1,13 @@
 package com.team4099.robot2026.subsystems.superstructure.shooter.flywheel
 
 import com.team4099.lib.math.clamp
-import com.team4099.robot2026.config.constants.AimConstants
 import com.team4099.robot2026.config.constants.Constants
+import com.team4099.robot2026.config.constants.FlywheelConstants
 import edu.wpi.first.math.system.plant.DCMotor
 import edu.wpi.first.math.system.plant.LinearSystemId
 import edu.wpi.first.wpilibj.simulation.FlywheelSim
 import org.team4099.lib.controller.PIDController
 import org.team4099.lib.controller.SimpleMotorFeedforward
-import org.team4099.lib.units.AngularVelocity
 import org.team4099.lib.units.Fraction
 import org.team4099.lib.units.base.Second
 import org.team4099.lib.units.base.amps
@@ -34,17 +33,17 @@ object FlywheelIOSim : FlywheelIO {
       FlywheelSim(
           LinearSystemId.createFlywheelSystem(
               DCMotor.getKrakenX60(2),
-              AimConstants.MOMENT_OF_INERTIA.inKilogramsMeterSquared,
-              1.0 / AimConstants.GEAR_RATIO,
+              FlywheelConstants.MOMENT_OF_INERTIA.inKilogramsMeterSquared,
+              1.0 / FlywheelConstants.GEAR_RATIO,
           ),
           DCMotor.getKrakenX60(2))
 
   private val flywheelPIDController =
-      PIDController(AimConstants.PID.SIM_KP, AimConstants.PID.SIM_KI, AimConstants.PID.SIM_KD)
+      PIDController(FlywheelConstants.PID.SIM_KP, FlywheelConstants.PID.SIM_KI, FlywheelConstants.PID.SIM_KD)
 
   private var flywheelFFController =
       SimpleMotorFeedforward(
-          AimConstants.PID.SIM_KS, AimConstants.PID.SIM_KV, AimConstants.PID.SIM_KA)
+          FlywheelConstants.PID.SIM_KS, FlywheelConstants.PID.SIM_KV, FlywheelConstants.PID.SIM_KA)
 
   override fun updateInputs(inputs: FlywheelIO.FlywheelInputs) {
     flywheelSim.update(Constants.Universal.LOOP_PERIOD_TIME.inSeconds)
@@ -69,7 +68,7 @@ object FlywheelIOSim : FlywheelIO {
 
   override fun setVoltage(voltage: ElectricalPotential) {
     val clampedVoltage =
-        clamp(voltage, -AimConstants.VOLTAGE_COMPENSATION, AimConstants.VOLTAGE_COMPENSATION)
+        clamp(voltage, -FlywheelConstants.VOLTAGE_COMPENSATION, FlywheelConstants.VOLTAGE_COMPENSATION)
     flywheelSim.setInputVoltage(clampedVoltage.inVolts)
   }
 

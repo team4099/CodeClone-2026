@@ -15,13 +15,13 @@ import org.team4099.lib.units.derived.volts
 class Aim (private val io: AimIO): ControlledByStateMachine() {
   val inputs = AimIO.AimInputs()
 
-  var pivotPositionTarget: Angle = AimConstants.PIVOT_MIN_ANGLE
+  var turretPositionTarget: Angle = AimConstants.PIVOT_MIN_ANGLE
     private set
 
-  var pivotVoltageTarget: ElectricalPotential = 0.0.volts
+  var turretVoltageTarget: ElectricalPotential = 0.0.volts
     private set
 
-  var pivotZero: Angle = AimConstants.PIVOT_MIN_ANGLE
+  var turretZero: Angle = AimConstants.PIVOT_MIN_ANGLE
     private set
 
   var currentState: AimState = AimState.UNINITIALIZED
@@ -30,19 +30,19 @@ class Aim (private val io: AimIO): ControlledByStateMachine() {
     set(value) {
       when (value) {
         is Request.AimRequest.OpenLoop -> {
-          pivotVoltageTarget = value.pivotVoltage
+          turretVoltageTarget = value.pivotVoltage
         }
         is Request.AimRequest.TargetingPosition -> {
-          pivotPositionTarget = value.pivotPosition
+          turretPositionTarget = value.pivotPosition
         }
         is Request.AimRequest.ZeroPivot -> {
-          pivotZero = value.zeroPosition
+          turretZero = value.zeroPosition
         }
       }
       field = value
     }
 
-  val isAtTargetPosition: Boolean get() = currentRequest is Request.AimRequest.TargetingPosition && (inputs.aimAngle - pivotPositionTarget).absoluteValue <= 0.radians
+  val isAtTargetPosition: Boolean get() = currentRequest is Request.AimRequest.TargetingPosition && (inputs.aimAngle - turretPositionTarget).absoluteValue <= 0.1.radians
 
   init {
     if (RobotBase.isReal()) {
@@ -68,8 +68,8 @@ class Aim (private val io: AimIO): ControlledByStateMachine() {
       CustomLogger.recordOutput("aim/currentRequest", currentRequest.javaClass.simpleName)
 
       var nextState: AimState
-      CustomLogger.recordOutput("aim/pivotTargetPosition", pivotPositionTarget.inDegrees)
-      CustomLogger.recordOutput("aim/pivotTargetVoltage", pivotVoltageTarget.inVolts)
+      CustomLogger.recordOutput("aim/pivotTargetPosition", turretPositionTarget.inDegrees)
+      CustomLogger.recordOutput("aim/pivotTargetVoltage", turretVoltageTarget.inVolts)
 
       CustomLogger.recordOutput("aim/isAtTargetPosition", isAtTargetPosition)
 
@@ -79,28 +79,24 @@ class Aim (private val io: AimIO): ControlledByStateMachine() {
         }
 
         AimState.ZEROING_PIVOT -> {
-          io.zeroPivot(pivotZero)
+          io.zeroPivot(turretZero)
           currentRequest = Request.AimRequest.OpenLoop(0.volts)
           nextState = fromRequestToState(currentRequest)
         }
 
         AimState.OPEN_LOOP -> {
-          io.setVoltage(pivotVoltageTarget)
+          io.setVoltage(turretVoltageTarget)
           nextState = fromRequestToState(currentRequest)
         }
 
         AimState.TARGETING_POSITION -> {
-          io.setPosition(pivotPositionTarget)
+          io.setPosition(turretPositionTarget)
           nextState = fromRequestToState(currentRequest)
         }
       }
 
       currentState = nextState
     }
-    fun setBrakeMode(brake: Boolean) {
-     io.setBrakeMode(brake)
-    }
-
 
     companion object {
       enum class AimState {
