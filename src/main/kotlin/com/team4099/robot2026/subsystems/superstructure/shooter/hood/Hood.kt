@@ -9,11 +9,10 @@ import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.ElectricalPotential
 import org.team4099.lib.units.derived.inDegrees
 import org.team4099.lib.units.derived.inVolts
-import org.team4099.lib.units.derived.radians
 import org.team4099.lib.units.derived.volts
 
-class Hood (private val io: HoodIO): ControlledByStateMachine() {
-   val inputs = HoodIO.HoodInputs()
+class Hood(private val io: HoodIO) : ControlledByStateMachine() {
+  val inputs = HoodIO.HoodInputs()
 
   var pivotPositionTarget: Angle = HoodConstants.PIVOT_MIN_ANGLE
     private set
@@ -29,38 +28,39 @@ class Hood (private val io: HoodIO): ControlledByStateMachine() {
   var currentRequest: Request.HoodRequest = Request.HoodRequest.ZeroPivot()
     set(value) {
       when (value) {
+        is Request.HoodRequest.Idle -> {
+          pivotVoltageTarget = HoodConstants.IDLE_VOLTAGE
+        }
+        is Request.HoodRequest.ZeroPivot -> {
+          pivotZero = value.zeroPosition
+        }
         is Request.HoodRequest.OpenLoop -> {
           pivotVoltageTarget = value.pivotVoltage
         }
-
         is Request.HoodRequest.TargetingPosition -> {
           pivotPositionTarget = value.pivotPosition
-        }
-
-        is Request.HoodRequest.ZeroPivot -> {
-          pivotZero = value.zeroPosition
         }
       }
       field = value
     }
 
-  val isAtTargetPosition: Boolean get() = currentRequest is Request.HoodRequest.TargetingPosition && (inputs.hoodPosition - pivotPositionTarget).absoluteValue <= 0.radians
+  val isAtTargetPosition: Boolean
+    get() =
+        currentRequest is Request.HoodRequest.TargetingPosition &&
+            (inputs.hoodPosition - pivotPositionTarget).absoluteValue <=
+                HoodConstants.HOOD_TOLERANCE
 
   init {
     if (RobotBase.isReal()) {
       io.configurePID(
-        HoodConstants.PID.REAL_KP,
-        HoodConstants.PID.REAL_KI,
-        HoodConstants.PID.REAL_KD
-      )
+          HoodConstants.PID.REAL_KP, HoodConstants.PID.REAL_KI, HoodConstants.PID.REAL_KD)
       io.configureFF(
-        HoodConstants.PID.REAL_KS,
-        HoodConstants.PID.REAL_KV,
-        HoodConstants.PID.REAL_KA
-      )
+          HoodConstants.PID.REAL_KS, HoodConstants.PID.REAL_KV, HoodConstants.PID.REAL_KA)
+    } else {
+      io.configurePID(HoodConstants.PID.SIM_KP, HoodConstants.PID.SIM_KI, HoodConstants.PID.SIM_KD)
+      io.configureFF(HoodConstants.PID.SIM_KS, HoodConstants.PID.SIM_KV, HoodConstants.PID.SIM_KA)
     }
   }
-
 
   override fun onLoop() {
     io.updateInputs(inputs)
@@ -69,28 +69,28 @@ class Hood (private val io: HoodIO): ControlledByStateMachine() {
     CustomLogger.recordOutput("hood/currentState", currentState.toString())
     CustomLogger.recordOutput("hood/currentRequest", currentRequest.javaClass.simpleName)
 
-    var nextState: HoodState
-    CustomLogger.recordOutput("hood/pivotTargetPosition", pivotPositionTarget.inDegrees)
+    CustomLogger.recordOutput("hood/pivotTargetPositionDegrees", pivotPositionTarget.inDegrees)
     CustomLogger.recordOutput("hood/pivotTargetVoltage", pivotVoltageTarget.inVolts)
 
     CustomLogger.recordOutput("hood/isAtTargetPosition", isAtTargetPosition)
 
+    var nextState: HoodState
     when (currentState) {
       HoodState.UNINITIALIZED -> {
         nextState = fromRequestToState(currentRequest)
       }
-
       HoodState.ZEROING_PIVOT -> {
         io.zeroPivot(pivotZero)
-        currentRequest = Request.HoodRequest.OpenLoop(0.volts)
         nextState = fromRequestToState(currentRequest)
       }
-
+      HoodState.IDLE -> {
+        io.setVoltage(HoodConstants.IDLE_VOLTAGE)
+        nextState = fromRequestToState(currentRequest)
+      }
       HoodState.OPEN_LOOP -> {
         io.setVoltage(pivotVoltageTarget)
         nextState = fromRequestToState(currentRequest)
       }
-
       HoodState.TARGETING_POSITION -> {
         io.setPosition(pivotPositionTarget)
         nextState = fromRequestToState(currentRequest)
@@ -99,15 +99,12 @@ class Hood (private val io: HoodIO): ControlledByStateMachine() {
 
     currentState = nextState
   }
-  fun setBrakeMode(brake: Boolean) {
-    io.setBrakeMode(brake)
-  }
-
 
   companion object {
     enum class HoodState {
       UNINITIALIZED,
       ZEROING_PIVOT,
+      IDLE,
       TARGETING_POSITION,
       OPEN_LOOP
     }
@@ -115,10 +112,10 @@ class Hood (private val io: HoodIO): ControlledByStateMachine() {
     inline fun fromRequestToState(request: Request.HoodRequest): HoodState {
       return when (request) {
         is Request.HoodRequest.ZeroPivot -> HoodState.ZEROING_PIVOT
+        is Request.HoodRequest.Idle -> HoodState.IDLE
         is Request.HoodRequest.OpenLoop -> HoodState.OPEN_LOOP
         is Request.HoodRequest.TargetingPosition -> HoodState.TARGETING_POSITION
       }
     }
   }
 }
-

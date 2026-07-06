@@ -9,10 +9,9 @@ import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.ElectricalPotential
 import org.team4099.lib.units.derived.inDegrees
 import org.team4099.lib.units.derived.inVolts
-import org.team4099.lib.units.derived.radians
 import org.team4099.lib.units.derived.volts
 
-class Aim (private val io: AimIO): ControlledByStateMachine() {
+class Aim(private val io: AimIO) : ControlledByStateMachine() {
   val inputs = AimIO.AimInputs()
 
   var turretPositionTarget: Angle = AimConstants.PIVOT_MIN_ANGLE
@@ -29,6 +28,9 @@ class Aim (private val io: AimIO): ControlledByStateMachine() {
   var currentRequest: Request.AimRequest = Request.AimRequest.ZeroPivot()
     set(value) {
       when (value) {
+        is Request.AimRequest.Idle -> {
+          turretVoltageTarget = AimConstants.IDLE_VOLTAGE
+        }
         is Request.AimRequest.OpenLoop -> {
           turretVoltageTarget = value.pivotVoltage
         }
@@ -42,78 +44,75 @@ class Aim (private val io: AimIO): ControlledByStateMachine() {
       field = value
     }
 
-  val isAtTargetPosition: Boolean get() = currentRequest is Request.AimRequest.TargetingPosition && (inputs.aimAngle - turretPositionTarget).absoluteValue <= 0.1.radians
+  val isAtTargetPosition: Boolean
+    get() =
+        currentRequest is Request.AimRequest.TargetingPosition &&
+            (inputs.aimAngle - turretPositionTarget).absoluteValue <= AimConstants.AIM_TOLERANCE
 
   init {
     if (RobotBase.isReal()) {
-      io.configurePID(
-        AimConstants.PID.REAL_KP,
-        AimConstants.PID.REAL_KI,
-        AimConstants.PID.REAL_KD
-      )
-      io.configureFF(
-        AimConstants.PID.REAL_KS,
-        AimConstants.PID.REAL_KV,
-        AimConstants.PID.REAL_KA
-      )
+      io.configurePID(AimConstants.PID.REAL_KP, AimConstants.PID.REAL_KI, AimConstants.PID.REAL_KD)
+      io.configureFF(AimConstants.PID.REAL_KS, AimConstants.PID.REAL_KV, AimConstants.PID.REAL_KA)
+    } else {
+      io.configurePID(AimConstants.PID.SIM_KP, AimConstants.PID.SIM_KI, AimConstants.PID.SIM_KD)
+      io.configureFF(AimConstants.PID.SIM_KS, AimConstants.PID.SIM_KV, AimConstants.PID.SIM_KA)
     }
   }
 
+  override fun onLoop() {
+    io.updateInputs(inputs)
+    CustomLogger.processInputs("aim", inputs)
 
-    override fun onLoop() {
-      io.updateInputs(inputs)
-      CustomLogger.processInputs("aim", inputs)
+    CustomLogger.recordOutput("aim/currentState", currentState.toString())
+    CustomLogger.recordOutput("aim/currentRequest", currentRequest.javaClass.simpleName)
 
-      CustomLogger.recordOutput("aim/currentState", currentState.toString())
-      CustomLogger.recordOutput("aim/currentRequest", currentRequest.javaClass.simpleName)
+    CustomLogger.recordOutput("aim/pivotTargetPositionDegrees", turretPositionTarget.inDegrees)
+    CustomLogger.recordOutput("aim/pivotTargetVoltage", turretVoltageTarget.inVolts)
 
-      var nextState: AimState
-      CustomLogger.recordOutput("aim/pivotTargetPosition", turretPositionTarget.inDegrees)
-      CustomLogger.recordOutput("aim/pivotTargetVoltage", turretVoltageTarget.inVolts)
+    CustomLogger.recordOutput("aim/isAtTargetPosition", isAtTargetPosition)
 
-      CustomLogger.recordOutput("aim/isAtTargetPosition", isAtTargetPosition)
-
-      when (currentState) {
-        AimState.UNINITIALIZED -> {
-          nextState = fromRequestToState(currentRequest)
-        }
-
-        AimState.ZEROING_PIVOT -> {
-          io.zeroPivot(turretZero)
-          currentRequest = Request.AimRequest.OpenLoop(0.volts)
-          nextState = fromRequestToState(currentRequest)
-        }
-
-        AimState.OPEN_LOOP -> {
-          io.setVoltage(turretVoltageTarget)
-          nextState = fromRequestToState(currentRequest)
-        }
-
-        AimState.TARGETING_POSITION -> {
-          io.setPosition(turretPositionTarget)
-          nextState = fromRequestToState(currentRequest)
-        }
+    var nextState: AimState
+    when (currentState) {
+      AimState.UNINITIALIZED -> {
+        nextState = fromRequestToState(currentRequest)
       }
-
-      currentState = nextState
+      AimState.ZEROING_PIVOT -> {
+        io.zeroPivot(turretZero)
+        nextState = fromRequestToState(currentRequest)
+      }
+      AimState.IDLE -> {
+        io.setVoltage(AimConstants.IDLE_VOLTAGE)
+        nextState = fromRequestToState(currentRequest)
+      }
+      AimState.OPEN_LOOP -> {
+        io.setVoltage(turretVoltageTarget)
+        nextState = fromRequestToState(currentRequest)
+      }
+      AimState.TARGETING_POSITION -> {
+        io.setPosition(turretPositionTarget)
+        nextState = fromRequestToState(currentRequest)
+      }
     }
 
-    companion object {
-      enum class AimState {
-        UNINITIALIZED,
-        ZEROING_PIVOT,
-        TARGETING_POSITION,
-        OPEN_LOOP
-      }
+    currentState = nextState
+  }
 
-      inline fun fromRequestToState(request: Request.AimRequest): AimState {
-        return when (request) {
-          is Request.AimRequest.ZeroPivot -> AimState.ZEROING_PIVOT
-          is Request.AimRequest.OpenLoop -> AimState.OPEN_LOOP
-          is Request.AimRequest.TargetingPosition -> AimState.TARGETING_POSITION
-        }
+  companion object {
+    enum class AimState {
+      UNINITIALIZED,
+      ZEROING_PIVOT,
+      IDLE,
+      OPEN_LOOP,
+      TARGETING_POSITION
+    }
+
+    inline fun fromRequestToState(request: Request.AimRequest): AimState {
+      return when (request) {
+        is Request.AimRequest.ZeroPivot -> AimState.ZEROING_PIVOT
+        is Request.AimRequest.Idle -> AimState.IDLE
+        is Request.AimRequest.OpenLoop -> AimState.OPEN_LOOP
+        is Request.AimRequest.TargetingPosition -> AimState.TARGETING_POSITION
       }
     }
   }
-
-
+}

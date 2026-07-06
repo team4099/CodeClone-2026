@@ -4,7 +4,6 @@ import org.littletonrobotics.junction.LogTable
 import org.littletonrobotics.junction.inputs.LoggableInputs
 import org.team4099.lib.units.AngularVelocity
 import org.team4099.lib.units.Fraction
-import org.team4099.lib.units.base.Ampere
 import org.team4099.lib.units.base.Second
 import org.team4099.lib.units.base.amps
 import org.team4099.lib.units.base.celsius
@@ -31,7 +30,6 @@ interface FlywheelIO {
     var flywheelLeaderVoltage = 0.0.volts
     var flywheelLeaderSupplyCurrent = 0.0.amps
     var flywheelLeaderStatorCurrent = 0.0.amps
-    var flywheelLeaderTorqueCurrent = 0.0.amps
     var flywheelLeaderTemperature = 0.0.celsius
     var flywheelLeaderVelocity = 0.0.rotations.perMinute
     var flywheelLeaderAcceleration = 0.0.rotations.perMinute.perMinute
@@ -48,7 +46,6 @@ interface FlywheelIO {
       table.put("FlywheelLeaderVoltage", flywheelLeaderVoltage.inVolts)
       table.put("FlywheelLeaderSupplyCurrent", flywheelLeaderSupplyCurrent.inAmperes)
       table.put("FlywheelLeaderStatorCurrent", flywheelLeaderStatorCurrent.inAmperes)
-      table.put("FlywheelLeaderTorqueCurrent", flywheelLeaderTorqueCurrent.inAmperes)
       table.put("FlywheelLeaderTemperatureCelsius", flywheelLeaderTemperature.inCelsius)
       table.put("FlywheelLeaderVelocityRPM", flywheelLeaderVelocity.inRotationsPerMinute)
       table.put(
@@ -75,9 +72,6 @@ interface FlywheelIO {
       }
       table.get("FlywheelLeaderStatorCurrent", flywheelLeaderStatorCurrent.inAmperes).let {
         flywheelLeaderStatorCurrent = it.amps
-      }
-      table.get("FlywheelLeaderTorqueCurrent", flywheelLeaderTorqueCurrent.inAmperes).let {
-        flywheelLeaderTorqueCurrent = it.amps
       }
       table.get("FlywheelLeaderTemperature", flywheelLeaderTemperature.inCelsius).let {
         flywheelLeaderTemperature = it.celsius
@@ -132,7 +126,6 @@ interface FlywheelIO {
       kV: VelocityFeedforward<Radian, Volt>,
       kA: AccelerationFeedforward<Radian, Volt>,
   ) {}
-
 
   fun setVelocity(velocity: AngularVelocity) {}
 }

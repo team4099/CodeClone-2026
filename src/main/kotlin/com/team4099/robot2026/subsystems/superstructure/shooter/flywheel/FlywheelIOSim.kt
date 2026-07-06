@@ -8,6 +8,7 @@ import edu.wpi.first.math.system.plant.LinearSystemId
 import edu.wpi.first.wpilibj.simulation.FlywheelSim
 import org.team4099.lib.controller.PIDController
 import org.team4099.lib.controller.SimpleMotorFeedforward
+import org.team4099.lib.units.AngularVelocity
 import org.team4099.lib.units.Fraction
 import org.team4099.lib.units.base.Second
 import org.team4099.lib.units.base.amps
@@ -39,7 +40,8 @@ object FlywheelIOSim : FlywheelIO {
           DCMotor.getKrakenX60(2))
 
   private val flywheelPIDController =
-      PIDController(FlywheelConstants.PID.SIM_KP, FlywheelConstants.PID.SIM_KI, FlywheelConstants.PID.SIM_KD)
+      PIDController(
+          FlywheelConstants.PID.SIM_KP, FlywheelConstants.PID.SIM_KI, FlywheelConstants.PID.SIM_KD)
 
   private var flywheelFFController =
       SimpleMotorFeedforward(
@@ -53,7 +55,6 @@ object FlywheelIOSim : FlywheelIO {
     inputs.flywheelLeaderVoltage = flywheelSim.inputVoltage.volts
     inputs.flywheelLeaderSupplyCurrent = 0.0.amps
     inputs.flywheelLeaderStatorCurrent = flywheelSim.currentDrawAmps.amps
-    inputs.flywheelLeaderTorqueCurrent = flywheelSim.currentDrawAmps.amps.absoluteValue
     inputs.flywheelLeaderTemperature = 0.0.celsius
 
     inputs.flywheelFollowerVelocity = flywheelSim.angularVelocityRadPerSec.radians.perSecond
@@ -68,8 +69,21 @@ object FlywheelIOSim : FlywheelIO {
 
   override fun setVoltage(voltage: ElectricalPotential) {
     val clampedVoltage =
-        clamp(voltage, -FlywheelConstants.VOLTAGE_COMPENSATION, FlywheelConstants.VOLTAGE_COMPENSATION)
+        clamp(
+            voltage,
+            -FlywheelConstants.VOLTAGE_COMPENSATION,
+            FlywheelConstants.VOLTAGE_COMPENSATION)
     flywheelSim.setInputVoltage(clampedVoltage.inVolts)
+  }
+
+  override fun setVelocity(velocity: AngularVelocity) {
+    val pidOutput =
+        flywheelPIDController.calculate(
+            flywheelSim.angularVelocityRadPerSec.radians.perSecond, velocity)
+    val ffOutput =
+        flywheelFFController.calculateWithVelocities(
+            flywheelSim.angularVelocityRadPerSec.radians.perSecond, velocity)
+    setVoltage(pidOutput + ffOutput)
   }
 
   override fun configurePID(

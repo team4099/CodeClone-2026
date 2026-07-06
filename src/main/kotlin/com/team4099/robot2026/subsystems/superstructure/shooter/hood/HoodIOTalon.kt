@@ -4,7 +4,6 @@ import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.StatusSignal
 import com.ctre.phoenix6.configs.Slot0Configs
 import com.ctre.phoenix6.configs.TalonFXConfiguration
-import com.ctre.phoenix6.controls.MotionMagicVelocityTorqueCurrentFOC
 import com.ctre.phoenix6.controls.MotionMagicVoltage
 import com.ctre.phoenix6.controls.VoltageOut
 import com.ctre.phoenix6.hardware.TalonFX
@@ -13,8 +12,7 @@ import com.ctre.phoenix6.signals.NeutralModeValue
 import com.team4099.lib.math.clamp
 import com.team4099.robot2026.config.constants.AimConstants
 import com.team4099.robot2026.config.constants.Constants
-import com.team4099.robot2026.subsystems.superstructure.shooter.aim.AimIOTalon
-import com.team4099.robot2026.util.CustomLogger
+import com.team4099.robot2026.config.constants.HoodConstants
 import edu.wpi.first.units.measure.AngularAcceleration as WPILibAngularAcceleration
 import edu.wpi.first.units.measure.AngularVelocity as WPILibAngularVelocity
 import edu.wpi.first.units.measure.Current as WPILibCurrent
@@ -42,6 +40,8 @@ import org.team4099.lib.units.derived.inVoltsPerRadianPerSecondPerSecond
 import org.team4099.lib.units.derived.inVoltsPerRadianSeconds
 import org.team4099.lib.units.derived.rotations
 import org.team4099.lib.units.derived.volts
+import org.team4099.lib.units.inDegreesPerSecond
+import org.team4099.lib.units.inDegreesPerSecondPerSecond
 import org.team4099.lib.units.perSecond
 
 object HoodIOTalon : HoodIO {
@@ -54,28 +54,29 @@ object HoodIOTalon : HoodIO {
       ctreAngularMechanismSensor(Talon, AimConstants.GEAR_RATIO, AimConstants.VOLTAGE_COMPENSATION)
 
   private var StatorCurrentSignal: StatusSignal<WPILibCurrent>
-  private var TorqueCurrentSignal: StatusSignal<WPILibCurrent>
   private var SupplyCurrentSignal: StatusSignal<WPILibCurrent>
   private var TempSignal: StatusSignal<WPILibTemperature>
   private var VoltageSignal: StatusSignal<WPILibVoltage>
   private var AccelSignal: StatusSignal<WPILibAngularAcceleration>
   private var VelocitySignal: StatusSignal<WPILibAngularVelocity>
 
-
   init {
     Talon.clearStickyFaults()
 
-    configs.CurrentLimits.SupplyCurrentLimit = AimConstants.SUPPLY_CURRENT_LIMIT.inAmperes
-    configs.CurrentLimits.StatorCurrentLimit = AimConstants.STATOR_CURRENT_LIMIT.inAmperes
+    configs.CurrentLimits.SupplyCurrentLimit = HoodConstants.SUPPLY_CURRENT_LIMIT.inAmperes
+    configs.CurrentLimits.StatorCurrentLimit = HoodConstants.STATOR_CURRENT_LIMIT.inAmperes
     configs.CurrentLimits.SupplyCurrentLimitEnable = true
     configs.CurrentLimits.StatorCurrentLimitEnable = true
     configs.MotorOutput.NeutralMode = NeutralModeValue.Coast
     configs.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive
 
+    configs.MotionMagic.MotionMagicCruiseVelocity = HoodConstants.MAX_VELOCITY.inDegreesPerSecond
+    configs.MotionMagic.MotionMagicAcceleration =
+        HoodConstants.MAX_ACCELERATION.inDegreesPerSecondPerSecond
+
     Talon.configurator.apply(configs)
 
     SupplyCurrentSignal = Talon.supplyCurrent
-    TorqueCurrentSignal = Talon.torqueCurrent
     StatorCurrentSignal = Talon.statorCurrent
     VelocitySignal = Talon.velocity
     TempSignal = Talon.deviceTemp
@@ -87,7 +88,6 @@ object HoodIOTalon : HoodIO {
     BaseStatusSignal.refreshAll(
         SupplyCurrentSignal,
         StatorCurrentSignal,
-        TorqueCurrentSignal,
         VelocitySignal,
         TempSignal,
         VoltageSignal,
@@ -103,7 +103,6 @@ object HoodIOTalon : HoodIO {
     inputs.hoodTemperature = TempSignal.valueAsDouble.celsius
     inputs.hoodStatorCurrent = StatorCurrentSignal.valueAsDouble.amps
     inputs.hoodSupplyCurrent = SupplyCurrentSignal.valueAsDouble.amps
-    inputs.hoodTorqueCurrent = TorqueCurrentSignal.valueAsDouble.amps
     inputs.hoodVoltage = VoltageSignal.valueAsDouble.volts
   }
 
@@ -132,15 +131,17 @@ object HoodIOTalon : HoodIO {
   override fun setVoltage(voltage: ElectricalPotential) {
     val clampedVoltage =
         clamp(voltage, -AimConstants.VOLTAGE_COMPENSATION, AimConstants.VOLTAGE_COMPENSATION)
-    Talon.setVoltage(clampedVoltage.inVolts)
+    Talon.setControl(voltReq.withOutput(clampedVoltage.inVolts))
   }
 
   override fun setPosition(position: Angle) {
     Talon.setControl(motionMagicControl.withPosition(Sensor.positionToRawUnits(position)))
   }
+
   override fun setBrakeMode(brake: Boolean) {
     Talon.setNeutralMode(if (brake) NeutralModeValue.Brake else NeutralModeValue.Coast)
   }
+
   override fun zeroPivot(zeroPosition: Angle) {
     Talon.setPosition(zeroPosition.inRotations)
   }
