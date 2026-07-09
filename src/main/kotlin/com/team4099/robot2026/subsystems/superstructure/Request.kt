@@ -8,7 +8,6 @@ import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.ElectricalPotential
 import org.team4099.lib.units.derived.degrees
 import org.team4099.lib.units.perSecond
-import org.team4099.lib.units.derived.ElectricalPotential
 
 sealed interface Request {
   sealed interface SuperstructureRequest : Request {}
@@ -42,7 +41,7 @@ sealed interface Request {
     class Idle : FlywheelRequest
   }
 
-    sealed interface IndexerRequest : Request {
+  sealed interface IndexerRequest : Request {
     class Idle() : IndexerRequest
 
     class OpenLoop(val voltage: ElectricalPotential) : IndexerRequest
