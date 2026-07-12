@@ -6,11 +6,19 @@ import org.team4099.lib.units.AngularVelocity
 import org.team4099.lib.units.base.Length
 import org.team4099.lib.units.derived.Angle
 import org.team4099.lib.units.derived.ElectricalPotential
-import org.team4099.lib.units.derived.degrees
-import org.team4099.lib.units.perSecond
 
 sealed interface Request {
-  sealed interface SuperstructureRequest : Request {}
+  sealed interface SuperstructureRequest : Request {
+    class Idle : SuperstructureRequest
+
+    class Intake : SuperstructureRequest
+
+    class Score : SuperstructureRequest
+
+    class ScoreAndIntake : SuperstructureRequest
+
+    class Eject : SuperstructureRequest
+  }
 
   sealed interface AimRequest : Request {
     class Idle : AimRequest
@@ -35,8 +43,7 @@ sealed interface Request {
   sealed interface FlywheelRequest : Request {
     class OpenLoop(val shooterVoltage: ElectricalPotential) : FlywheelRequest
 
-    class TargetVelocity(val targetVelocity: AngularVelocity = 0.0.degrees.perSecond) :
-        FlywheelRequest
+    class TargetVelocity(val targetVelocity: AngularVelocity) : FlywheelRequest
 
     class Idle : FlywheelRequest
   }

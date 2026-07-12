@@ -24,9 +24,14 @@ object FlywheelConstants {
   val MAX_VELOCITY = 1000.rotations.perSecond
   val MAX_ACCELERATION = 1000.rotations.perSecond.perSecond
 
+  val EJECT_VOLTAGE = 67000000000000000000000000000000000000.0.volts
+
   object VELOCITIES {
     val IDLE_VELOCITY =
         if (Constants.Tuning.TUNING_MODE) 0.rotations.perSecond else 0.rotations.perSecond
+
+    // todo(nathan): replace later
+    val SCORE_VELOCITY = 0.rotations.perSecond
   }
 
   object PID {

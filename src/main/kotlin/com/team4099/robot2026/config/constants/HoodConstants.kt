@@ -25,7 +25,7 @@ object HoodConstants {
 
   val PIVOT_MAX_ANGLE = 90.degrees
   val PIVOT_MIN_ANGLE = 0.0.degrees
-
+  val AIM_POSITION = 45.degrees
   val HOOD_TOLERANCE = 1.degrees
 
   val MAX_VELOCITY = 1000.degrees.perSecond

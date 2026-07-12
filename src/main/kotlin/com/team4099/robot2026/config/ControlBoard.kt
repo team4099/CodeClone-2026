@@ -36,8 +36,16 @@ object ControlBoard {
 
   val resetGyro = Trigger { driver.startButton && driver.selectButton }
 
-  val quasiForward = Trigger { driver.xButton }
-  val quasiBackward = Trigger { driver.yButton }
-  val dynamicForward = Trigger { driver.aButton }
-  val dynamicBackward = Trigger { driver.bButton }
+  val forceIdle = Trigger { driver.dPadDown }
+
+  val intake = Trigger { driver.leftTriggerAxis > .5 }
+  val score = Trigger { driver.rightTriggerAxis > .5 }
+  val scoreAndIntake = Trigger { driver.aButton }
+
+  val eject = Trigger { driver.dPadUp }
+
+  //  val quasiForward = Trigger { driver.xButton }
+  //  val quasiBackward = Trigger { driver.yButton }
+  //  val dynamicForward = Trigger { driver.aButton }
+  //  val dynamicBackward = Trigger { driver.bButton }
 }

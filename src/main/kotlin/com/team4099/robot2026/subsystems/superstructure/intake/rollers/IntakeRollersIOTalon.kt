@@ -8,6 +8,7 @@ import com.ctre.phoenix6.hardware.TalonFX
 import com.ctre.phoenix6.signals.InvertedValue
 import com.team4099.lib.math.clamp
 import com.team4099.robot2026.config.constants.Constants
+import com.team4099.robot2026.config.constants.IntakeConstants
 import edu.wpi.first.units.measure.AngularAcceleration as WPIAngularAcceleration
 import edu.wpi.first.units.measure.AngularVelocity as WPIAngularVelocity
 import edu.wpi.first.units.measure.Current as WPICurrent

@@ -1,3 +1,5 @@
+package com.team4099.robot2026.config.constants
+
 import org.team4099.lib.units.base.amps
 import org.team4099.lib.units.base.grams
 import org.team4099.lib.units.base.inches
@@ -34,6 +36,9 @@ object IntakeConstants {
     val MAX_ACCELERATION = 0.0.inches.perSecond.perSecond
     val MAX_VELOCITY = 0.0.inches.perSecond
     val LINTAKE_MASS = 6803.89.grams
+    val INTAKE_POSITION = 6.7.inches
+    val EJECT_POSITION = 4.1.inches
+    val OPEN_LOOP_VOLTAGE = 3.0.volts
   }
 
   object LintakePosConstants {
@@ -46,10 +51,12 @@ object IntakeConstants {
 
   object RollerIntakeConstants {
     val IDLE_VOLTAGE = 0.0.volts
+    val INTAKING_VOLTAGE = 12.0.volts
     val STATOR_CURRENT_LIMIT = 40.0.amps
     val SUPPLY_CURRENT_LIMIT = 40.0.amps
     val GEAR_RATIO = (16.0 / 58.0) * (58.0 / 34.0) * (34.0 / 48.0)
     val VOLTAGE_COMPENSATION = 12.0.volts
     val MOMENT_OF_INERTIA = 0.0001.kilo.grams.meterSquared
+    val EJECT_VOLTAGE = 271.0.volts
   }
 }

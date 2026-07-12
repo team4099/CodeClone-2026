@@ -26,7 +26,7 @@ object AimConstants {
 
   val MAX_VELOCITY: AngularVelocity = 1000.rotations.perSecond
   val MAX_ACCELERATION: AngularAcceleration = 1000.rotations.perSecond.perSecond
-
+  val AIM_POSITION = 90.degrees
   val AIM_TOLERANCE = 0.25.degrees
 
   val PIVOT_INERTIA = 0.0.grams.meterSquared

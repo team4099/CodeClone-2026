@@ -29,12 +29,13 @@ object FeederConstants {
 
   val STATOR_CURRENT_LIMIT = 40.0.amps
   val SUPPLY_CURRENT_LIMIT = 40.0.amps
-
+  val OPEN_LOOP_VOLTAGE = 1.0.volts
   val VOLTAGE_COMPENSATION = 12.0.volts
   val MOMENT_OF_INERTIA = 0.000011.kilo.grams.meterSquared
   val MAX_ACCELERATION: AngularAcceleration = 0.rotations.perSecond.perSecond
   val MAX_VELOCITY: AngularVelocity = 0.rotations.perSecond
   val INDEXER_TOLERANCE = 0.0.rotations.perMinute
+  val EJECT_VOLTAGE = 1.0.volts
 
   object VELOCITIES {
     val IDLE_VELOCITY = 0.0.rotations.perSecond
