@@ -25,6 +25,8 @@ import org.team4099.lib.units.perMinute
 import org.team4099.lib.units.perSecond
 
 object IndexerConstants {
+  val SCORING_VOLTAGE = 12.volts
+
   object FloorConstants {
     const val TOP_GEAR_RATIO: Double = (16.0 / 58.0) * (28.0 / 30.0)
     const val BOTTOM_GEAR_RATIO: Double = 16.0 / 58.0
@@ -65,9 +67,8 @@ object IndexerConstants {
     val MAX_ACCELERATION: AngularAcceleration = 0.rotations.perSecond.perSecond
     val MAX_VELOCITY: AngularVelocity = 0.rotations.perSecond
     val INDEXER_TOLERANCE = 0.0.rotations.perMinute
+    val EJECT_VOLTAGE = 6000000.0.volts
   }
-
-  val IDLE_VELOCITY = 0.0.rotations.perSecond
 
   object PID {
     val REAL_KP: ProportionalGain<Velocity<Radian>, Ampere> = 0.0.amps / 0.0.radians.perSecond

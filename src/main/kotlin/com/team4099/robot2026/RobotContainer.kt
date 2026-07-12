@@ -14,6 +14,28 @@ import com.team4099.robot2026.subsystems.drivetrain.GyroIOPigeon2
 import com.team4099.robot2026.subsystems.drivetrain.GyroIOSim
 import com.team4099.robot2026.subsystems.drivetrain.ModuleIOTalonFXReal
 import com.team4099.robot2026.subsystems.drivetrain.ModuleIOTalonFXSim
+import com.team4099.robot2026.subsystems.superstructure.Superstructure
+import com.team4099.robot2026.subsystems.superstructure.feeder.Feeder
+import com.team4099.robot2026.subsystems.superstructure.feeder.FeederIOSim
+import com.team4099.robot2026.subsystems.superstructure.feeder.FeederIOTalon
+import com.team4099.robot2026.subsystems.superstructure.indexer.Indexer
+import com.team4099.robot2026.subsystems.superstructure.indexer.IndexerIOSim
+import com.team4099.robot2026.subsystems.superstructure.indexer.IndexerIOTalon
+import com.team4099.robot2026.subsystems.superstructure.intake.LinearIntake
+import com.team4099.robot2026.subsystems.superstructure.intake.LinearIntakeIOSim
+import com.team4099.robot2026.subsystems.superstructure.intake.LinearIntakeIOTalon
+import com.team4099.robot2026.subsystems.superstructure.intake.rollers.IntakeRollers
+import com.team4099.robot2026.subsystems.superstructure.intake.rollers.IntakeRollersIOSim
+import com.team4099.robot2026.subsystems.superstructure.intake.rollers.IntakeRollersIOTalon
+import com.team4099.robot2026.subsystems.superstructure.shooter.aim.Aim
+import com.team4099.robot2026.subsystems.superstructure.shooter.aim.AimIOSim
+import com.team4099.robot2026.subsystems.superstructure.shooter.aim.AimIOTalon
+import com.team4099.robot2026.subsystems.superstructure.shooter.flywheel.Flywheel
+import com.team4099.robot2026.subsystems.superstructure.shooter.flywheel.FlywheelIOSim
+import com.team4099.robot2026.subsystems.superstructure.shooter.flywheel.FlywheelIOTalon
+import com.team4099.robot2026.subsystems.superstructure.shooter.hood.Hood
+import com.team4099.robot2026.subsystems.superstructure.shooter.hood.HoodIOSim
+import com.team4099.robot2026.subsystems.superstructure.shooter.hood.HoodIOTalon
 import com.team4099.robot2026.subsystems.vision.Vision
 import com.team4099.robot2026.subsystems.vision.camera.CameraIOPVSim
 import com.team4099.robot2026.subsystems.vision.camera.CameraIOPhotonvision
@@ -29,6 +51,15 @@ import org.team4099.lib.smoothDeadband
 object RobotContainer {
   private val drivetrain: Drive
   private val vision: Vision
+  private val aim: Aim
+  private val feeder: Feeder
+  private val flywheel: Flywheel
+  private val intakeRollers: IntakeRollers
+  private val indexer: Indexer
+  private val hood: Hood
+  private val lintake: LinearIntake
+
+  private val superstructure: Superstructure
 
   var driveSimulation: SwerveDriveSimulation? = null
   var isAligning = false
@@ -62,7 +93,13 @@ object RobotContainer {
 
       when (Constants.Universal.whoami) {
         Constants.WHOAMI.CLONEBOT -> {
-          // TODO - instantiate real subsystems here!
+          aim = Aim(AimIOTalon)
+          feeder = Feeder(FeederIOTalon)
+          flywheel = Flywheel(FlywheelIOTalon)
+          hood = Hood(HoodIOTalon)
+          indexer = Indexer(IndexerIOTalon)
+          intakeRollers = IntakeRollers(IntakeRollersIOTalon)
+          lintake = LinearIntake(LinearIntakeIOTalon)
         }
       }
     } else {
@@ -93,8 +130,18 @@ object RobotContainer {
                   poseSupplier = { drivetrain.pose })
           else Vision(poseSupplier = { Pose2d() })
 
-      // TODO - instantiate sim subsystems here!
+      aim = Aim(AimIOSim)
+      feeder = Feeder(FeederIOSim)
+      flywheel = Flywheel(FlywheelIOSim)
+      hood = Hood(HoodIOSim)
+      indexer = Indexer(IndexerIOSim)
+      intakeRollers = IntakeRollers(IntakeRollersIOSim)
+      lintake = LinearIntake(LinearIntakeIOSim)
     }
+
+    superstructure =
+        Superstructure(
+            drivetrain, vision, aim, feeder, flywheel, hood, indexer, intakeRollers, lintake)
   }
 
   fun mapDefaultCommands() {
@@ -114,6 +161,14 @@ object RobotContainer {
 
   fun mapTeleopControls() {
     ControlBoard.resetGyro.whileTrue(ResetGyroYawCommand(drivetrain))
+
+    ControlBoard.forceIdle.whileTrue(superstructure.requestIdleCommand())
+
+    ControlBoard.intake.whileTrue(superstructure.requestIntakeCommand())
+    ControlBoard.score.whileTrue(superstructure.requestScoreCommand())
+    ControlBoard.scoreAndIntake.whileTrue(superstructure.requestScoreAndIntakeCommand())
+
+    ControlBoard.eject.whileTrue(superstructure.requestEjectCommand())
   }
 
   fun mapTestControls() {}
